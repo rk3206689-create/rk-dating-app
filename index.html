@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dating Prototype</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #0f1018; color: #fff; display: flex; justify-content: center; min-height: 100vh; }
+    .app { width: 100%; max-width: 420px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .top { display: flex; justify-content: space-between; align-items: center; }
+    .badge { background: #ff4d6d; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+    .card {
+      background: linear-gradient(180deg, #25273b 0%, #161724 100%);
+      border-radius: 22px; padding: 22px; min-height: 360px;
+      display: flex; flex-direction: column; justify-content: flex-end; gap: 8px;
+      box-shadow: 0 14px 35px rgba(0,0,0,.45);
+    }
+    .name { font-size: 28px; font-weight: 700; }
+    .meta { color: #b8bccd; font-size: 14px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .tag { background: rgba(255,255,255,.12); padding: 5px 10px; border-radius: 999px; font-size: 12px; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    button { border: 0; border-radius: 14px; padding: 14px; font-size: 16px; font-weight: 700; cursor: pointer; }
+    .pass { background: #2a2d3d; color: #ff6b81; }
+    .like { background: #ff4d6d; color: #fff; }
+    .chat { background: #191b29; border-radius: 16px; padding: 12px; display: none; flex-direction: column; gap: 8px; }
+    .msgs { max-height: 150px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+    .msg { background: #2a2d42; padding: 8px 12px; border-radius: 12px; align-self: flex-start; }
+    .row { display: flex; gap: 8px; }
+    input { flex: 1; background: #0f1018; color: #fff; border: 1px solid #343852; border-radius: 10px; padding: 10px; }
+    .send { background: #4cc9f0; color: #091018; padding: 10px 14px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top">
+      <h2 style="margin:0;">Discover</h2>
+      <span class="badge" id="matchCount">Matches: 0</span>
+    </div>
+
+    <div class="card" id="card"></div>
+
+    <div class="actions">
+      <button class="pass" onclick="decide(false)">✕ Pass</button>
+      <button class="like" onclick="decide(true)">♥ Like</button>
+    </div>
+
+    <div class="chat" id="chatBox">
+      <strong id="chatWith">Chat</strong>
+      <div class="msgs" id="msgs"></div>
+      <div class="row">
+        <input id="msgInput" placeholder="Hi likho..." />
+        <button class="send" onclick="sendMsg()">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const profiles = [
+      { name: "Aarohi", age: 23, city: "Mumbai • 4 km", bio: "Coffee, late-night drives & indie music.", tags: ["Music", "Travel"] },
+      { name: "Meera", age: 24, city: "Thane • 7 km", bio: "Poetry reader & weekend trekker.", tags: ["Poetry", "Books"] },
+      { name: "Riya", age: 22, city: "Kalyan • 10 km", bio: "Street food hunter & design fan.", tags: ["Foodie", "Cinema"] }
+    ];
+    let idx = 0, matches = 0, activeMatch = null;
+
+    function render() {
+      const card = document.getElementById("card");
+      if (idx >= profiles.length) {
+        card.innerHTML = `<div class="name">Sab profiles dekh liye!</div><div class="meta">Reset karke dobara test karo.</div>`;
+        return;
+      }
+      const p = profiles[idx];
+      card.innerHTML = `
+        <div class="name">${p.name}, ${p.age}</div>
+        <div class="meta">${p.city}</div>
+        <div>${p.bio}</div>
+        <div class="tags">${p.tags.map(t => `<span class="tag">${t}</span>`).join("")}</div>
+      `;
+    }
+
+    function decide(isLike) {
+      if (idx >= profiles.length) { idx = 0; render(); return; }
+      const p = profiles[idx];
+      if (isLike) {
+        matches++;
+        activeMatch = p.name;
+        document.getElementById("matchCount").textContent = `Matches: ${matches}`;
+        document.getElementById("chatBox").style.display = "flex";
+        document.getElementById("chatWith").textContent = `It's a Match with ${p.name}!`;
+      }
+      idx++;
+      render();
+    }
+
+    function sendMsg() {
+      const input = document.getElementById("msgInput");
+      const text = input.value.trim();
+      if (!text) return;
+      const div = document.createElement("div");
+      div.className = "msg";
+      div.textContent = `${activeMatch || "Match"} chat: ${text}`;
+      document.getElementById("msgs").appendChild(div);
+      input.value = "";
+    }
+    render();
+  </script>
+</body>
+</html>
