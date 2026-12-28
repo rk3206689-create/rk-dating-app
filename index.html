@@ -1,128 +1,106 @@
-<!doctype html>
-<html lang="hi">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dating Prototype</title>
-  <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: #0f1018; color: #fff; display: flex; justify-content: center; min-height: 100vh; }
-    .app { width: 100%; max-width: 420px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
-    .top { display: flex; justify-content: space-between; align-items: center; }
-    .badge { background: #ff4d6d; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; }
-    .card {
-      background: linear-gradient(180deg, #25273b 0%, #161724 100%);
-      border-radius: 22px; padding: 16px; min-height: 380px;
-      display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
-      box-shadow: 0 14px 35px rgba(0,0,0,.45);
-    }
-    .photo-box {
-      height: 210px; border-radius: 16px;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
-      position: relative; overflow: hidden;
-    }
-    .avatar-circle {
-      width: 84px; height: 84px; border-radius: 50%;
-      background: rgba(15, 16, 24, 0.35); border: 2px solid rgba(255,255,255,0.45);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 34px; font-weight: 800; color: #fff;
-    }
-    .photo-label { font-size: 12px; color: rgba(255,255,255,0.88); letter-spacing: 0.4px; }
-    .info { display: flex; flex-direction: column; gap: 6px; padding: 0 4px 4px; }
-    .name { font-size: 28px; font-weight: 700; }
-    .meta { color: #b8bccd; font-size: 14px; }
-    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-    .tag { background: rgba(255,255,255,.12); padding: 5px 10px; border-radius: 999px; font-size: 12px; }
-    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    button { border: 0; border-radius: 14px; padding: 14px; font-size: 16px; font-weight: 700; cursor: pointer; }
-    .pass { background: #2a2d3d; color: #ff6b81; }
-    .like { background: #ff4d6d; color: #fff; }
-    .chat { background: #191b29; border-radius: 16px; padding: 12px; display: none; flex-direction: column; gap: 8px; }
-    .msgs { max-height: 150px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
-    .msg { background: #2a2d42; padding: 8px 12px; border-radius: 12px; align-self: flex-start; }
-    .row { display: flex; gap: 8px; }
-    input { flex: 1; background: #0f1018; color: #fff; border: 1px solid #343852; border-radius: 10px; padding: 10px; }
-    .send { background: #4cc9f0; color: #091018; padding: 10px 14px; }
-  </style>
-</head>
-<body>
-  <div class="app">
-    <div class="top">
-      <h2 style="margin:0;">Discover</h2>
-      <span class="badge" id="matchCount">Matches: 0</span>
-    </div>
+<script>
+  const profiles = [
+    { name: "Aarohi", age: 23, city: "Mumbai • 4 km", bio: "Coffee, late-night drives & indie music.", tags: ["Music", "Travel"], bg: "linear-gradient(135deg, #ff4d6d 0%, #590d22 100%)" },
+    { name: "Meera", age: 24, city: "Thane • 7 km", bio: "Poetry reader & weekend trekker.", tags: ["Poetry", "Books"], bg: "linear-gradient(135deg, #4cc9f0 0%, #1d3557 100%)" },
+    { name: "Riya", age: 22, city: "Kalyan • 10 km", bio: "Street food hunter & design fan.", tags: ["Foodie", "Cinema"], bg: "linear-gradient(135deg, #f77f00 0%, #3d1e26 100%)" }
+  ];
 
-    <div class="card" id="card"></div>
+  const STORAGE_KEY = "rk_dating_app_state_v1";
+  let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+    idx: 0,
+    matches: 0,
+    activeMatch: null,
+    messages: []
+  };
 
-    <div class="actions">
-      <button class="pass" onclick="decide(false)">✕ Pass</button>
-      <button class="like" onclick="decide(true)">♥ Like</button>
-    </div>
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
 
-    <div class="chat" id="chatBox">
-      <strong id="chatWith">Chat</strong>
-      <div class="msgs" id="msgs"></div>
-      <div class="row">
-        <input id="msgInput" placeholder="Hi likho..." onkeydown="if(event.key==='Enter') sendMsg()" />
-        <button class="send" onclick="sendMsg()">Send</button>
-      </div>
-    </div>
-  </div>
+  function renderUI() {
+    document.getElementById("matchCount").textContent = "Matches: " + state.matches;
 
-  <script>
-    const profiles = [
-      { name: "Aarohi", age: 23, city: "Mumbai • 4 km", bio: "Coffee, late-night drives & indie music.", tags: ["Music", "Travel"], bg: "linear-gradient(135deg, #ff4d6d 0%, #590d22 100%)" },
-      { name: "Meera", age: 24, city: "Thane • 7 km", bio: "Poetry reader & weekend trekker.", tags: ["Poetry", "Books"], bg: "linear-gradient(135deg, #4cc9f0 0%, #1d3557 100%)" },
-      { name: "Riya", age: 22, city: "Kalyan • 10 km", bio: "Street food hunter & design fan.", tags: ["Foodie", "Cinema"], bg: "linear-gradient(135deg, #f77f00 0%, #3d1e26 100%)" }
-    ];
-    let idx = 0, matches = 0, activeMatch = null;
-
-    function render() {
-      const card = document.getElementById("card");
-      if (idx >= profiles.length) {
-        card.innerHTML = `<div class="info"><div class="name">Sab profiles dekh liye!</div><div class="meta">Like ya Pass dabakar dobara start karo.</div></div>`;
-        return;
-      }
-      const p = profiles[idx];
-      card.innerHTML = `
-        <div class="photo-box" style="background:${p.bg};">
-          <div class="avatar-circle">${p.name[0]}</div>
-          <div class="photo-label">Profile Preview</div>
-        </div>
-        <div class="info">
-          <div class="name">${p.name}, ${p.age}</div>
-          <div class="meta">${p.city}</div>
-          <div>${p.bio}</div>
-          <div class="tags">${p.tags.map(t => `<span class="tag">${t}</span>`).join("")}</div>
-        </div>
-      `;
+    const chatBox = document.getElementById("chatBox");
+    const msgsEl = document.getElementById("msgs");
+    if (state.activeMatch) {
+      chatBox.style.display = "flex";
+      document.getElementById("chatWith").textContent = "It's a Match with " + state.activeMatch + "!";
+    } else {
+      chatBox.style.display = "none";
     }
 
-    function decide(isLike) {
-      if (idx >= profiles.length) { idx = 0; render(); return; }
-      const p = profiles[idx];
-      if (isLike) {
-        matches++;
-        activeMatch = p.name;
-        document.getElementById("matchCount").textContent = `Matches: ${matches}`;
-        document.getElementById("chatBox").style.display = "flex";
-        document.getElementById("chatWith").textContent = `It's a Match with ${p.name}!`;
-      }
-      idx++;
-      render();
-    }
-
-    function sendMsg() {
-      const input = document.getElementById("msgInput");
-      const text = input.value.trim();
-      if (!text) return;
+    msgsEl.innerHTML = "";
+    state.messages.forEach(m => {
       const div = document.createElement("div");
       div.className = "msg";
-      div.textContent = `${activeMatch || "Match"} chat: ${text}`;
-      document.getElementById("msgs").appendChild(div);
-      input.value = "";
+      div.textContent = m;
+      msgsEl.appendChild(div);
+    });
+    msgsEl.scrollTop = msgsEl.scrollHeight;
+  }
+
+  function render() {
+    const card = document.getElementById("card");
+    if (state.idx >= profiles.length) {
+      card.innerHTML = `
+        <div class="info">
+          <div class="name">Sab profiles dekh liye!</div>
+          <div class="meta">Like ya Pass dabao, ya neeche se restart karo.</div>
+          <button class="like" style="margin-top:8px;" onclick="resetAll()">Restart Deck</button>
+        </div>
+      `;
+      return;
     }
+    const p = profiles[state.idx];
+    card.innerHTML = `
+      <div class="photo-box" style="background:${p.bg};">
+        <div class="avatar-circle">${p.name[0]}</div>
+        <div class="photo-label">Profile Preview</div>
+      </div>
+      <div class="info">
+        <div class="name">${p.name}, ${p.age}</div>
+        <div class="meta">${p.city}</div>
+        <div>${p.bio}</div>
+        <div class="tags">${p.tags.map(t => `<span class="tag">${t}</span>`).join("")}</div>
+      </div>
+    `;
+  }
+
+  function decide(isLike) {
+    if (state.idx >= profiles.length) {
+      state.idx = 0;
+      saveState();
+      render();
+      return;
+    }
+    const p = profiles[state.idx];
+    if (isLike) {
+      state.matches += 1;
+      state.activeMatch = p.name;
+    }
+    state.idx += 1;
+    saveState();
+    renderUI();
     render();
-  </script>
-</body>
-</html>
+  }
+
+  function sendMsg() {
+    const input = document.getElementById("msgInput");
+    const text = input.value.trim();
+    if (!text) return;
+    state.messages.push((state.activeMatch || "Match") + " chat: " + text);
+    input.value = "";
+    saveState();
+    renderUI();
+  }
+
+  function resetAll() {
+    state = { idx: 0, matches: 0, activeMatch: null, messages: [] };
+    localStorage.removeItem(STORAGE_KEY);
+    renderUI();
+    render();
+  }
+
+  renderUI();
+  render();
+</script>
